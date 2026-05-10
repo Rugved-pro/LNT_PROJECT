@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UPI Payment — Live Simulation</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #080e17;
+  --bg2:      #0d1520;
+  --bg3:      #111e2e;
+  --bg4:      #162232;
+  --border:   #1e3045;
+  --border2:  #27405a;
+  --teal:     #00d4b0;
+  --teal-dim: #00b898;
+  --amber:    #f5a623;
+  --red:      #ef4444;
+  --green:    #22c55e;
+  --blue:     #4a9eff;
+  --purple:   #a78bfa;
+  --text1:    #e2eaf4;
+  --text2:    #7a9bb8;
+  --text3:    #4a6680;
+  --mono:     'IBM Plex Mono', monospace;
+  --sans:     'DM Sans', sans-serif;
+}
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text1);
+  min-height: 100vh;
+  padding: 0;
+}
+
+/* ── TOP HEADER ── */
+.header {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 18px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-left { display: flex; align-items: center; gap: 12px; }
+.logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px var(--teal); }
+.header-title { font-size: 13px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--text2); }
+.header-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  background: rgba(0,212,176,.08);
+  color: var(--teal);
+  border: 1px solid rgba(0,212,176,.2);
+  border-radius: 4px;
+  padding: 3px 8px;
+  letter-spacing: .04em;
+}
+.timer-display {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--teal);
+  letter-spacing: -.5px;
+  min-width: 90px;
+  text-align: right;
+}
+
+/* ── MAIN LAYOUT ── */
+.main { display: grid; grid-template-columns: 1fr 340px; gap: 0; min-height: calc(100vh - 61px); }
+
+/* ── LEFT PANEL ── */
+.left-panel { padding: 24px 28px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 20px; }
+
+/* ── SCENARIO TABS ── */
+.tabs-label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); font-weight: 500; margin-bottom: 8px; }
+.tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.tab {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: all .2s;
+  text-align: left;
+}
+.tab:hover { border-color: var(--border2); background: var(--bg4); }
+.tab.active { border-color: var(--teal); background: rgba(0,212,176,.07); }
+.tab-icon { font-size: 18px; margin-bottom: 5px; display: block; }
+.tab-name { font-size: 13px; font-weight: 500; color: var(--text1); }
+.tab.active .tab-name { color: var(--teal); }
+.tab-desc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* ── ARCHITECTURE DIAGRAM ── */
+.arch-section { }
+.arch-nodes {
+  display: grid;
+  grid-template-columns: 1fr 36px 1fr 36px 1fr 36px 1fr;
+  align-items: center;
+  gap: 0;
+}
+.node-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: all .3s cubic-bezier(.4,0,.2,1);
+  min-height: 90px;
+  justify-content: center;
+}
+.node-card.pulse {
+  border-color: var(--teal);
+  background: rgba(0,212,176,.09);
+  box-shadow: 0 0 20px rgba(0,212,176,.12), inset 0 0 20px rgba(0,212,176,.04);
+  transform: scale(1.04);
+}
+.node-card.done {
+  border-color: var(--green);
+  background: rgba(34,197,94,.07);
+}
+.node-card.error {
+  border-color: var(--red);
+  background: rgba(239,68,68,.07);
+}
+.node-card.warn {
+  border-color: var(--amber);
+  background: rgba(245,166,35,.07);
+}
+.node-emoji { font-size: 22px; line-height: 1; }
+.node-label { font-size: 11px; color: var(--text2); font-weight: 500; letter-spacing: .02em; }
+.node-card.pulse .node-label { color: var(--teal); }
+.node-card.done .node-label { color: var(--green); }
+.node-card.error .node-label { color: var(--red); }
+.node-card.warn .node-label { color: var(--amber); }
+.node-sub { font-size: 9px; color: var(--text3); font-family: var(--mono); }
+
+/* ── ARROWS ── */
+.arrow-track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  height: 4px;
+}
+.arrow-line {
+  width: 100%;
+  height: 1.5px;
+  background: var(--border2);
+  position: relative;
+  overflow: hidden;
+}
+.arrow-line::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%; width: 100%; height: 100%;
+  opacity: 0;
+  transition: opacity .1s;
+}
+.arrow-line.fwd::after {
+  background: linear-gradient(90deg, transparent, var(--teal), transparent);
+  animation: slideFwd .55s ease-out forwards;
+  opacity: 1;
+}
+.arrow-line.rev::after {
+  background: linear-gradient(270deg, transparent, var(--green), transparent);
+  animation: slideFwd .55s ease-out forwards;
+  opacity: 1;
+}
+.arrow-line.warn-flow::after {
+  background: linear-gradient(90deg, transparent, var(--amber), transparent);
+  animation: slideFwd .55s ease-out forwards;
+  opacity: 1;
+}
+@keyframes slideFwd { from { left: -100%; } to { left: 100%; } }
+
+.arrow-tip {
+  position: absolute;
+  right: -1px;
+  width: 0; height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 6px solid var(--border2);
+  transition: border-left-color .3s;
+}
+.arrow-line.fwd ~ .arrow-tip,
+.arrow-track.lit .arrow-tip { border-left-color: var(--teal); }
+.arrow-line.rev ~ .arrow-tip { border-left-color: var(--green); }
+.arrow-line.warn-flow ~ .arrow-tip { border-left-color: var(--amber); }
+
+/* ── STATUS BAR ── */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); flex-shrink: 0; transition: all .3s; }
+.status-dot.active { background: var(--teal); box-shadow: 0 0 8px var(--teal); animation: blink 1s infinite; }
+.status-dot.done { background: var(--green); box-shadow: 0 0 8px var(--green); animation: none; }
+.status-dot.error { background: var(--red); box-shadow: 0 0 8px var(--red); animation: none; }
+.status-dot.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: none; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+.status-text { color: var(--text2); flex: 1; }
+.status-text span { color: var(--teal); }
+.status-text span.ok { color: var(--green); }
+.status-text span.fail { color: var(--red); }
+.status-text span.warn { color: var(--amber); }
+
+/* ── CONTROLS ── */
+.controls { display: flex; align-items: center; gap: 10px; }
+.btn-run {
+  flex: 1;
+  padding: 11px 0;
+  background: var(--teal);
+  color: #020c14;
+  border: none;
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: .04em;
+  transition: all .2s;
+}
+.btn-run:hover { background: #00eed0; }
+.btn-run:disabled { background: var(--border2); color: var(--text3); cursor: not-allowed; }
+.btn-reset {
+  padding: 11px 16px;
+  background: transparent;
+  color: var(--text2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-reset:hover { border-color: var(--text2); color: var(--text1); }
+.speed-wrap { display: flex; align-items: center; gap: 6px; }
+.speed-label { font-size: 10px; color: var(--text3); letter-spacing: .06em; text-transform: uppercase; font-weight: 500; white-space: nowrap; }
+input[type=range] {
+  -webkit-appearance: none;
+  width: 70px; height: 4px;
+  background: var(--border2);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--teal);
+  cursor: pointer;
+}
+.speed-val { font-family: var(--mono); font-size: 11px; color: var(--teal); min-width: 26px; }
+
+/* ── RIGHT PANEL ── */
+.right-panel { padding: 24px 20px; display: flex; flex-direction: column; gap: 16px; background: var(--bg); }
+
+/* ── STEPS ── */
+.steps-label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); font-weight: 500; }
+.steps-list { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.step {
+  display: flex;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  transition: all .25s;
+  align-items: flex-start;
+}
+.step.s-active {
+  background: rgba(0,212,176,.07);
+  border-color: rgba(0,212,176,.25);
+}
+.step.s-done {
+  background: rgba(34,197,94,.04);
+  border-color: rgba(34,197,94,.12);
+  opacity: .8;
+}
+.step.s-fail {
+  background: rgba(239,68,68,.06);
+  border-color: rgba(239,68,68,.2);
+}
+.step.s-warn {
+  background: rgba(245,166,35,.06);
+  border-color: rgba(245,166,35,.2);
+}
+.step-num {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--bg4);
+  border: 1px solid var(--border2);
+  font-size: 9px;
+  font-family: var(--mono);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text3);
+  flex-shrink: 0;
+  margin-top: 1px;
+  transition: all .25s;
+}
+.step.s-active .step-num { background: var(--teal); color: #020c14; border-color: var(--teal); font-weight: 600; }
+.step.s-done .step-num { background: var(--green); color: #020c14; border-color: var(--green); }
+.step.s-fail .step-num { background: var(--red); color: #fff; border-color: var(--red); }
+.step.s-warn .step-num { background: var(--amber); color: #020c14; border-color: var(--amber); }
+.step-body { flex: 1; min-width: 0; }
+.step-title { font-size: 12px; font-weight: 500; color: var(--text2); line-height: 1.3; }
+.step.s-active .step-title { color: var(--teal); }
+.step.s-done .step-title { color: var(--green); }
+.step.s-fail .step-title { color: var(--red); }
+.step.s-warn .step-title { color: var(--amber); }
+.step-detail { font-size: 10px; color: var(--text3); margin-top: 2px; line-height: 1.4; }
+.step-ms { font-family: var(--mono); font-size: 9px; color: var(--text3); white-space: nowrap; padding-top: 2px; flex-shrink: 0; }
+
+/* ── LOG CONSOLE ── */
+.console-wrap {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.console-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+}
+.console-dots { display: flex; gap: 5px; }
+.c-dot { width: 8px; height: 8px; border-radius: 50%; }
+.cd-r { background: #ef4444; }
+.cd-y { background: #f5a623; }
+.cd-g { background: #22c55e; }
+.console-title { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-left: 4px; letter-spacing: .04em; }
+.console-body {
+  height: 120px;
+  overflow-y: auto;
+  padding: 8px 12px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.7;
+  scroll-behavior: smooth;
+}
+.console-body::-webkit-scrollbar { width: 4px; }
+.console-body::-webkit-scrollbar-track { background: transparent; }
+.console-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+.log-line { white-space: pre; }
+.log-line.l-info { color: var(--text2); }
+.log-line.l-teal { color: var(--teal); }
+.log-line.l-ok { color: var(--green); }
+.log-line.l-err { color: var(--red); }
+.log-line.l-warn { color: var(--amber); }
+.log-line.l-sys { color: var(--text3); }
+
+/* ── RESULT OVERLAY ── */
+.result-banner {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .03em;
+}
+.result-banner.show { display: flex; }
+.result-banner.rb-ok { background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.3); color: var(--green); }
+.result-banner.rb-fail { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3); color: var(--red); }
+.result-banner.rb-warn { background: rgba(245,166,35,.1); border: 1px solid rgba(245,166,35,.3); color: var(--amber); }
+.result-icon { font-size: 18px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .main { grid-template-columns: 1fr; }
+  .left-panel { border-right: none; border-bottom: 1px solid var(--border); }
+  .arch-nodes { grid-template-columns: 1fr 28px 1fr 28px 1fr 28px 1fr; }
+}
+@media (max-width: 600px) {
+  .header { padding: 14px 16px; }
+  .left-panel, .right-panel { padding: 16px; }
+  .tabs { grid-template-columns: 1fr 1fr; }
+  .timer-display { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo-dot"></div>
+    <div class="header-title">UPI Network Simulator - L&T Project</div>
+    <div class="header-badge">LIVE SIM</div>
+  </div>
+  <div class="timer-display" id="timer">0 ms</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT -->
+  <div class="left-panel">
+
+    <!-- SCENARIOS -->
+    <div>
+      <div class="tabs-label">Select scenario</div>
+      <div class="tabs">
+        <button class="tab active" onclick="selectScene(this,'success')">
+          <span class="tab-icon">✅</span>
+          <div class="tab-name">Successful payment</div>
+          <div class="tab-desc">Full happy-path flow</div>
+        </button>
+        <button class="tab" onclick="selectScene(this,'lowbal')">
+          <span class="tab-icon">⚠️</span>
+          <div class="tab-name">Low balance</div>
+          <div class="tab-desc">Payer lacks funds</div>
+        </button>
+        <button class="tab" onclick="selectScene(this,'timeout')">
+          <span class="tab-icon">⏱</span>
+          <div class="tab-name">Bank timeout</div>
+          <div class="tab-desc">Receiver's bank offline</div>
+        </button>
+        <button class="tab" onclick="selectScene(this,'wrongpin')">
+          <span class="tab-icon">🔒</span>
+          <div class="tab-name">Wrong PIN</div>
+          <div class="tab-desc">Three failed attempts</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ARCHITECTURE -->
+    <div class="arch-section">
+      <div class="tabs-label" style="margin-bottom:12px">Payment network</div>
+      <div class="arch-nodes">
+        <div class="node-card" id="n-app">
+          <div class="node-emoji">📱</div>
+          <div class="node-label">UPI App</div>
+          <div class="node-sub">Payer's device</div>
+        </div>
+        <div class="arrow-track" id="at-0">
+          <div class="arrow-line" id="al-0"></div>
+          <div class="arrow-tip" id="atp-0"></div>
+        </div>
+        <div class="node-card" id="n-pbank">
+          <div class="node-emoji">🏛</div>
+          <div class="node-label">Payer's Bank</div>
+          <div class="node-sub">Verifies &amp; debits</div>
+        </div>
+        <div class="arrow-track" id="at-1">
+          <div class="arrow-line" id="al-1"></div>
+          <div class="arrow-tip" id="atp-1"></div>
+        </div>
+        <div class="node-card" id="n-npci">
+          <div class="node-emoji">⚙</div>
+          <div class="node-label">NPCI Switch</div>
+          <div class="node-sub">Routes &amp; validates</div>
+        </div>
+        <div class="arrow-track" id="at-2">
+          <div class="arrow-line" id="al-2"></div>
+          <div class="arrow-tip" id="atp-2"></div>
+        </div>
+        <div class="node-card" id="n-rbank">
+          <div class="node-emoji">🏦</div>
+          <div class="node-label">Receiver's Bank</div>
+          <div class="node-sub">Credits account</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATUS -->
+    <div class="status-bar">
+      <div class="status-dot" id="s-dot"></div>
+      <div class="status-text" id="s-text">Ready — choose a scenario above and press <span>Run</span></div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="result-banner" id="result-banner">
+      <div class="result-icon" id="result-icon"></div>
+      <div id="result-msg"></div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls">
+      <button class="btn-run" id="btn-run" onclick="runSim()">▶  Run</button>
+      <button class="btn-reset" onclick="resetSim()">↺ Reset</button>
+      <div class="speed-wrap">
+        <div class="speed-label">Speed</div>
+        <input type="range" min="0.5" max="4" step="0.5" value="1" id="speed-slider"
+          oninput="speedVal=parseFloat(this.value);document.getElementById('sv').textContent=speedVal+'×'">
+        <div class="speed-val" id="sv">1×</div>
+      </div>
+    </div>
+
+  </div><!-- /left-panel -->
+
+  <!-- RIGHT -->
+  <div class="right-panel">
+
+    <div class="steps-label">Transaction steps</div>
+    <div class="steps-list" id="steps-list"></div>
+
+    <!-- LOG -->
+    <div class="console-wrap">
+      <div class="console-header">
+        <div class="console-dots">
+          <div class="c-dot cd-r"></div>
+          <div class="c-dot cd-y"></div>
+          <div class="c-dot cd-g"></div>
+        </div>
+        <div class="console-title">network log</div>
+      </div>
+      <div class="console-body" id="log"></div>
+    </div>
+
+  </div><!-- /right-panel -->
+</div><!-- /main -->
+
+<script>
+// ─── DATA ───────────────────────────────────────────────
+const NODES = { app: 'n-app', pbank: 'n-pbank', npci: 'n-npci', rbank: 'n-rbank' };
+
+const SCENES = {
+  success: {
+    steps: [
+      { ms:80,   title:'Payer taps Pay',               detail:'UPI app collects receiver VPA + amount.',         nodes:['app'],               arrow:null,       log:'[app] → receiver@vpa  ₹500 initiated',    cls:'l-teal' },
+      { ms:190,  title:'PIN entered & hashed',          detail:'6-digit PIN → SHA-256 hash via device HSM.',     nodes:['app'],               arrow:null,       log:'[HSM] MPIN hashed. Auth token generated.',  cls:'l-info' },
+      { ms:330,  title:'Auth request → Payer Bank',    detail:'Encrypted token sent over TLS 1.3.',              nodes:['app','pbank'],        arrow:[0,'fwd'],  log:'[app → payer-bank] Auth request sent',      cls:'l-teal' },
+      { ms:470,  title:'Payer Bank verifies PIN',       detail:'Bank validates MPIN hash. No plaintext stored.',  nodes:['pbank'],             arrow:null,       log:'[payer-bank] PIN OK. Checking balance…',    cls:'l-info' },
+      { ms:580,  title:'Balance check passed',          detail:'Available: ₹2,340 > Requested: ₹500.',           nodes:['pbank'],             arrow:null,       log:'[payer-bank] Balance sufficient. Proceed.',  cls:'l-info' },
+      { ms:720,  title:'Debit request → NPCI',         detail:'Payer bank sends debit auth to the NPCI switch.', nodes:['pbank','npci'],      arrow:[1,'fwd'],  log:'[payer-bank → NPCI] Debit auth dispatched', cls:'l-teal' },
+      { ms:840,  title:'NPCI resolves VPA',             detail:'receiver@vpa → mapped to Receiver\'s bank a/c.',  nodes:['npci'],             arrow:null,       log:'[NPCI] VPA resolved → receiver\'s bank',    cls:'l-info' },
+      { ms:960,  title:'Fraud engine — clear',          detail:'ML risk score: 0.03/1.0. Transaction approved.',  nodes:['npci'],             arrow:null,       log:'[NPCI] Fraud score: 0.03. Clear to proceed.',cls:'l-info' },
+      { ms:1120, title:'Credit instruction → Receiver Bank', detail:'NPCI sends credit order to receiver\'s bank.', nodes:['npci','rbank'],  arrow:[2,'fwd'],  log:'[NPCI → receiver-bank] Credit instruction', cls:'l-teal' },
+      { ms:1380, title:'Receiver\'s Bank credits account', detail:'₹500 credited to receiver. Real-time settlement.', nodes:['rbank'],        arrow:null,       log:'[receiver-bank] ₹500 credited. SUCCESS.',   cls:'l-ok' },
+      { ms:1580, title:'Receiver Bank → NPCI: SUCCESS', detail:'Acknowledgment sent back to NPCI switch.',       nodes:['rbank','npci'],      arrow:[2,'rev'],  log:'[receiver-bank → NPCI] SUCCESS ack',         cls:'l-ok' },
+      { ms:1780, title:'NPCI → Payer Bank: confirmed',  detail:'NPCI confirms full settlement to payer bank.',   nodes:['npci','pbank'],      arrow:[1,'rev'],  log:'[NPCI → payer-bank] Transaction confirmed',  cls:'l-ok' },
+      { ms:1980, title:'Payer Bank debits & logs',      detail:'₹500 debited. UTR number generated.',            nodes:['pbank'],             arrow:null,       log:'[payer-bank] UTR: UPI202504190001 generated',cls:'l-ok' },
+      { ms:2180, title:'App receives SUCCESS',          detail:'Green confirmation screen. Haptic feedback.',    nodes:['app','pbank'],        arrow:[0,'rev'],  log:'[payer-bank → app] SUCCESS. Rendering…',    cls:'l-ok' },
+      { ms:2400, title:'SMS + Push notifications sent', detail:'Both payer and receiver notified.',              nodes:['app'],               arrow:null,       log:'[system] SMS + push sent to both parties.', cls:'l-ok', final:'ok' },
+    ]
+  },
+  lowbal: {
+    steps: [
+      { ms:80,   title:'Payer taps Pay',               detail:'UPI app collects receiver VPA + amount.',         nodes:['app'],          arrow:null,       log:'[app] → receiver@vpa  ₹5,000 initiated',    cls:'l-teal' },
+      { ms:200,  title:'PIN hashed & sent',            detail:'Auth token dispatched to payer\'s bank.',         nodes:['app','pbank'],  arrow:[0,'fwd'],  log:'[app → payer-bank] Auth request sent',       cls:'l-teal' },
+      { ms:360,  title:'Balance check — FAILED',       detail:'Available: ₹2,340.  Requested: ₹5,000.',         nodes:['pbank'],        arrow:null,       log:'[payer-bank] Insufficient funds. ₹2340 < ₹5000', cls:'l-err' },
+      { ms:500,  title:'Bank rejects transaction',     detail:'Error code: INSUFFICIENT_FUNDS. No debit made.',  nodes:['pbank'],        arrow:null,       log:'[payer-bank] Returning FAILURE to app.',     cls:'l-err' },
+      { ms:680,  title:'App shows failure screen',     detail:'Red screen. Zero funds moved. Instant response.', nodes:['app','pbank'],  arrow:[0,'rev'],  log:'[system] Payment FAILED — insufficient funds.',cls:'l-err', final:'fail' },
+    ]
+  },
+  timeout: {
+    steps: [
+      { ms:80,   title:'Payer taps Pay',               detail:'Payment for ₹500 initiated.',                    nodes:['app'],             arrow:null,        log:'[app] Payment initiated.',                   cls:'l-teal' },
+      { ms:210,  title:'Auth request → Payer Bank',    detail:'Token sent. Bank verifies PIN + balance.',        nodes:['app','pbank'],     arrow:[0,'fwd'],   log:'[app → payer-bank] Auth request',            cls:'l-teal' },
+      { ms:420,  title:'Balance OK. Routing to NPCI',  detail:'Payer bank sends debit auth to NPCI.',            nodes:['pbank','npci'],    arrow:[1,'fwd'],   log:'[payer-bank → NPCI] Debit auth dispatched',  cls:'l-teal' },
+      { ms:620,  title:'NPCI routes to Receiver Bank', detail:'VPA resolved. Credit instruction forwarded.',     nodes:['npci','rbank'],    arrow:[2,'fwd'],   log:'[NPCI → receiver-bank] Credit instruction',  cls:'l-teal' },
+      { ms:2200, title:'Receiver Bank: no response',   detail:'Bank server down. NPCI timer counting up…',      nodes:['rbank'],           arrow:null,        log:'[NPCI] Awaiting receiver-bank… (timeout: 30s)',cls:'l-warn' },
+      { ms:3000, title:'NPCI triggers timeout',        detail:'30 s exceeded. Marked PENDING.',                  nodes:['npci'],            arrow:null,        log:'[NPCI] TIMEOUT. Transaction marked PENDING.', cls:'l-warn' },
+      { ms:3300, title:'Reversal instruction sent',    detail:'NPCI instructs payer bank to reverse the debit.', nodes:['npci','pbank'],    arrow:[1,'warn-flow'], log:'[NPCI → payer-bank] Reversal instruction',cls:'l-warn' },
+      { ms:3600, title:'Reversal complete',            detail:'Debit reversed. Funds returned within 24 h.',     nodes:['pbank','app'],     arrow:[0,'rev'],   log:'[system] Reversed. Funds returned ≤24 h.',   cls:'l-warn', final:'warn' },
+    ]
+  },
+  wrongpin: {
+    steps: [
+      { ms:70,   title:'Payer taps Pay',               detail:'Payment initiated.',                              nodes:['app'],           arrow:null,       log:'[app] Payment initiated.',                   cls:'l-teal' },
+      { ms:200,  title:'Attempt 1 — wrong PIN',        detail:'Incorrect PIN hashed. Token sent to payer bank.', nodes:['app','pbank'],   arrow:[0,'fwd'],  log:'[app → payer-bank] Auth attempt 1',          cls:'l-warn' },
+      { ms:360,  title:'Bank: PIN mismatch (1/3)',     detail:'Hash doesn\'t match. 2 attempts remaining.',      nodes:['pbank'],         arrow:null,       log:'[payer-bank] MPIN_MISMATCH. Attempt 1/3.',   cls:'l-err' },
+      { ms:600,  title:'Attempt 2 — wrong PIN again',  detail:'Second incorrect PIN submitted.',                 nodes:['app','pbank'],   arrow:[0,'fwd'],  log:'[app → payer-bank] Auth attempt 2',          cls:'l-warn' },
+      { ms:760,  title:'Bank: PIN mismatch (2/3)',     detail:'Hash doesn\'t match. 1 attempt remaining.',       nodes:['pbank'],         arrow:null,       log:'[payer-bank] MPIN_MISMATCH. Attempt 2/3.',   cls:'l-err' },
+      { ms:1050, title:'Attempt 3 — final failure',   detail:'Third incorrect PIN. Account lock triggered.',    nodes:['app','pbank'],   arrow:[0,'fwd'],  log:'[app → payer-bank] Auth attempt 3',          cls:'l-err' },
+      { ms:1220, title:'UPI PIN locked — 24 h',       detail:'No payment processed. Reset via bank app.',       nodes:['pbank'],         arrow:null,       log:'[payer-bank] 3 failures. UPI PIN locked 24h.',cls:'l-err' },
+      { ms:1420, title:'App shows lock screen',       detail:'Red lock UI. No funds debited at any point.',     nodes:['app','pbank'],   arrow:[0,'rev'],  log:'[system] LOCKED. Retry after 24 hours.',     cls:'l-err', final:'fail' },
+    ]
+  }
+};
+
+// ─── STATE ───────────────────────────────────────────────
+let currentScene = 'success';
+let running = false;
+let speedVal = 1;
+let timers = [];
+let raf = null;
+let startMs = 0;
+
+// ─── INIT ────────────────────────────────────────────────
+buildSteps('success');
+
+function selectScene(btn, sc) {
+  if (running) return;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentScene = sc;
+  resetSim();
+}
+
+function buildSteps(sc) {
+  const list = document.getElementById('steps-list');
+  list.innerHTML = '';
+  SCENES[sc].steps.forEach((s, i) => {
+    const d = document.createElement('div');
+    d.className = 'step';
+    d.id = 'st-' + i;
+    d.innerHTML = `
+      <div class="step-num">${i + 1}</div>
+      <div class="step-body">
+        <div class="step-title">${s.title}</div>
+        <div class="step-detail">${s.detail}</div>
+      </div>
+      <div class="step-ms">${s.ms} ms</div>`;
+    list.appendChild(d);
+  });
+}
+
+// ─── RESET ───────────────────────────────────────────────
+function resetSim() {
+  timers.forEach(clearTimeout);
+  timers = [];
+  if (raf) { cancelAnimationFrame(raf); raf = null; }
+  running = false;
+
+  document.getElementById('btn-run').textContent = '▶  Run';
+  document.getElementById('btn-run').disabled = false;
+  document.getElementById('timer').textContent = '0 ms';
+
+  setDot('');
+  setStatus('Ready — choose a scenario and press <span>Run</span>');
+
+  const rb = document.getElementById('result-banner');
+  rb.className = 'result-banner';
+
+  Object.values(NODES).forEach(id => {
+    const el = document.getElementById(id);
+    el.className = 'node-card';
+  });
+  [0, 1, 2].forEach(i => {
+    document.getElementById('al-' + i).className = 'arrow-line';
+  });
+  document.getElementById('log').innerHTML = '<div class="log-line l-sys">// ready — waiting for input</div>';
+  buildSteps(currentScene);
+}
+
+// ─── RUN ─────────────────────────────────────────────────
+function runSim() {
+  if (running) return;
+  running = true;
+  startMs = Date.now();
+
+  document.getElementById('btn-run').disabled = true;
+  document.getElementById('btn-run').textContent = 'Running…';
+  document.getElementById('log').innerHTML = '';
+  setDot('active');
+  setStatus('Processing payment…');
+
+  function tick() {
+    if (!running) return;
+    const el = document.getElementById('timer');
+    if (el) el.textContent = (Date.now() - startMs) + ' ms';
+    raf = requestAnimationFrame(tick);
+  }
+  raf = requestAnimationFrame(tick);
+
+  const steps = SCENES[currentScene].steps;
+
+  steps.forEach((s, idx) => {
+    const t = setTimeout(() => {
+      if (!running) return;
+
+      // Mark previous done
+      for (let i = 0; i < idx; i++) {
+        const prev = document.getElementById('st-' + i);
+        if (prev && !prev.classList.contains('s-done') && !prev.classList.contains('s-fail') && !prev.classList.contains('s-warn')) {
+          prev.className = 's-done' === (s.final === 'ok' || !s.final) ? 'step s-done' : 'step s-done';
+          prev.className = 'step s-done';
+        }
+      }
+
+      // Activate step
+      const stepEl = document.getElementById('st-' + idx);
+      if (s.final === 'fail') stepEl.className = 'step s-fail';
+      else if (s.final === 'warn') stepEl.className = 'step s-warn';
+      else stepEl.className = 'step s-active';
+      stepEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+      // Nodes
+      const allNodeIds = Object.values(NODES);
+      allNodeIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el.classList.contains('done') && !el.classList.contains('error') && !el.classList.contains('warn')) {
+          el.className = 'node-card';
+        }
+      });
+      s.nodes.forEach(nk => {
+        const el = document.getElementById(NODES[nk]);
+        if (!el) return;
+        if (s.final === 'fail') el.className = 'node-card error';
+        else if (s.final === 'warn') el.className = 'node-card warn';
+        else el.className = 'node-card pulse';
+      });
+
+      // Arrow
+      if (s.arrow) {
+        const [arrIdx, flowType] = s.arrow;
+        const al = document.getElementById('al-' + arrIdx);
+        al.className = 'arrow-line';
+        void al.offsetWidth; // reflow to restart animation
+        al.className = 'arrow-line ' + flowType;
+      }
+
+      // Log
+      addLog(s.log, s.cls);
+
+      // Status
+      if (!s.final) {
+        setStatus(s.title);
+      }
+
+      // Final
+      if (s.final) {
+        running = false;
+        cancelAnimationFrame(raf);
+        const finalMs = s.ms;
+        document.getElementById('timer').textContent = finalMs + ' ms';
+        document.getElementById('btn-run').textContent = '▶  Run';
+        document.getElementById('btn-run').disabled = false;
+
+        if (s.final === 'ok') {
+          setDot('done');
+          setStatus('Payment completed in ' + finalMs + ' ms <span class="ok">✓</span>');
+          showResult('ok', '✅', 'Payment successful — ' + finalMs + ' ms');
+          Object.values(NODES).forEach(id => document.getElementById(id).className = 'node-card done');
+          for (let i = 0; i <= idx; i++) {
+            const el = document.getElementById('st-' + i);
+            if (el) el.className = 'step s-done';
+          }
+        } else if (s.final === 'fail') {
+          setDot('error');
+          setStatus('Payment failed — no funds moved <span class="fail">✗</span>');
+          showResult('fail', '❌', 'Payment failed — funds not debited');
+          stepEl.className = 'step s-fail';
+        } else if (s.final === 'warn') {
+          setDot('warn');
+          setStatus('Timed out — reversal initiated <span class="warn">⚠</span>');
+          showResult('warn', '⏱', 'Timeout — funds reversal in progress (≤24 h)');
+          stepEl.className = 'step s-warn';
+        }
+      }
+    }, s.ms / speedVal);
+    timers.push(t);
+  });
+}
+
+// ─── HELPERS ─────────────────────────────────────────────
+function setDot(cls) {
+  const d = document.getElementById('s-dot');
+  d.className = 'status-dot' + (cls ? ' ' + cls : '');
+}
+function setStatus(html) {
+  document.getElementById('s-text').innerHTML = html;
+}
+function addLog(msg, cls) {
+  const box = document.getElementById('log');
+  const d = document.createElement('div');
+  d.className = 'log-line ' + cls;
+  d.textContent = msg;
+  box.appendChild(d);
+  box.scrollTop = box.scrollHeight;
+}
+function showResult(type, icon, msg) {
+  const rb = document.getElementById('result-banner');
+  document.getElementById('result-icon').textContent = icon;
+  document.getElementById('result-msg').textContent = msg;
+  rb.className = 'result-banner show rb-' + (type === 'ok' ? 'ok' : type === 'fail' ? 'fail' : 'warn');
+}
+</script>
+</body>
+</html>
